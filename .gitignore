@@ -1,0 +1,4 @@
+# build output, settings and logs written next to the exe
+bin/
+dist/
+*.log
