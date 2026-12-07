@@ -18,8 +18,9 @@ namespace G6Tool
 
         public static bool IsHoldable(ActionKind k) { return Array.IndexOf(Holdable, k) >= 0; }
 
-        // raised on the UI thread when a button is set to "next profile"
+        // raised on the UI thread when a button is set to "next profile" or "screenshot"
         public static event Action NextProfileRequested;
+        public static event Action ScreenshotRequested;
 
         // source button pressed
         public static void Down(ButtonAction a)
@@ -89,6 +90,10 @@ namespace G6Tool
                     var h = NextProfileRequested;
                     if (h != null) h();
                     break;
+                case ActionKind.Screenshot:
+                    var sh = ScreenshotRequested;
+                    if (sh != null) sh();
+                    break;
                 case ActionKind.Text: TypeText(a.Value); break;
                 case ActionKind.Run:
                     if (string.IsNullOrWhiteSpace(a.Value)) break;
@@ -147,6 +152,7 @@ namespace G6Tool
                 case ActionKind.VolumeMute: return L.T("ปิด/เปิดเสียง", "Mute/unmute");
                 case ActionKind.SwitchLanguage: return L.T("เปลี่ยนภาษาคีย์บอร์ด", "Switch keyboard language");
                 case ActionKind.NextProfile: return L.T("สลับ profile ถัดไป", "Next profile");
+                case ActionKind.Screenshot: return L.T("แคปหน้าจอ (Artimis-Snap)", "Screenshot (Artimis-Snap)");
                 case ActionKind.Run: return L.T("เปิดโปรแกรม/ไฟล์/เว็บ…", "Open program/file/website…");
                 case ActionKind.Text: return L.T("พิมพ์ข้อความ…", "Type text…");
                 case ActionKind.Macro: return L.T("มาโคร…", "Macro…");

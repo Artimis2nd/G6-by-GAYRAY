@@ -44,7 +44,8 @@ Requirements: Windows 10 or 11 (uses .NET Framework 4.8, already part of Windows
 | | |
 |---|---|
 | **Remappable inputs** | Left · Right · Middle click · Side Forward · Side Backward · Wheel up · Wheel down · Browser (Web) button · Show Desktop button |
-| **Actions** | Mouse clicks, double click, scroll · shortcut keys (press them, or type `Win+Shift+S`) · type text (any language) · open a program / file / website · play/pause, next/previous track, volume · show desktop · open browser · switch keyboard language · next profile · disable a button |
+| **Actions** | Mouse clicks, double click, scroll · shortcut keys (press them, or type `Win+Shift+S`) · **Screenshot (Artimis-Snap)** · type text (any language) · open a program / file / website · play/pause, next/previous track, volume · show desktop · open browser · switch keyboard language · next profile · disable a button |
+| **Built-in screenshot** | Includes **[Artimis-Snap](https://github.com/Artimis2nd/Artimis-Snap) v1.5** right inside `G6Tool.exe`: region & window capture (`Tab` or right-click to toggle), crosshair & magnifier, shapes, arrows, mosaic blur, Thai/English text, and **middle-click (wheel press)** to copy & close immediately with one hand. Also available from the tray menu. |
 | **Macros** | Steps: press keys · hold keys · release keys · type text · wait (ms). Play **once per press** (press again to stop) or **repeat while held** (release to stop, next hold starts from step 1). Held keys are released automatically if a macro stops early. *Stop all macros* from the tray icon. |
 | **5 profiles** | Switch with buttons 1–5, from the tray, or with a mouse button set to *Next profile* (on-screen indicator). Copy one profile to others · Export / Import to a file. |
 | **Per-program profile** | Profile 5 can change buttons per program, e.g. side buttons do Archicad commands only inside `ARCHICAD.exe`; every other program uses profile 5's defaults. |
@@ -90,6 +91,7 @@ If your antivirus flags a release, please report it as a false positive to that 
 Needs Visual Studio 2022 or Build Tools (C# compiler) and, for the setup, [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File sync_snap.ps1 # pull latest Artimis-Snap.cs from sibling repo
 powershell -ExecutionPolicy Bypass -File build.ps1     # bin\G6Tool.exe + self-test
 powershell -ExecutionPolicy Bypass -File package.ps1   # dist\ Setup.exe + Portable.zip + SHA-256
 ```
@@ -113,7 +115,8 @@ Hardware notes (what each G6 button sends, per connection mode): [docs/HARDWARE.
 
 ### ทำอะไรได้
 - **ตั้งได้ 9 ปุ่ม**: คลิกซ้าย / ขวา / กลาง, ปุ่มข้างหน้า-หลัง, หมุนลูกกลิ้งขึ้น-ลง, ปุ่ม Browser (Web), ปุ่ม Show Desktop
-- **ให้ปุ่มทำ**: คลิกเมาส์, คีย์ลัด (กดจริงหรือพิมพ์เอง เช่น `Win+Shift+S`), พิมพ์ข้อความ (ภาษาไทยได้), เปิดโปรแกรม/ไฟล์/เว็บ, คุมเพลงและเสียง, แสดงเดสก์ท็อป, เปลี่ยนภาษาคีย์บอร์ด, สลับ profile, ปิดปุ่ม
+- **ให้ปุ่มทำ**: คลิกเมาส์, คีย์ลัด (กดจริงหรือพิมพ์เอง เช่น `Win+Shift+S`), **แคปหน้าจอ (Artimis-Snap)**, พิมพ์ข้อความ (ภาษาไทยได้), เปิดโปรแกรม/ไฟล์/เว็บ, คุมเพลงและเสียง, แสดงเดสก์ท็อป, เปลี่ยนภาษาคีย์บอร์ด, สลับ profile, ปิดปุ่ม
+- **แคปหน้าจอและแต่งภาพในตัว (Artimis-Snap v1.5)**: ผูกเข้ากับปุ่มเมาส์หรือเรียกจากถาดมุมขวาล่างได้ทันทีโดยไม่ต้องแยกไฟล์ `.exe` — ลากครอบพื้นที่ / แคปหน้าต่าง (`Tab` หรือคลิกขวาสลับโหมด), วาดกรอบ/ลูกศร/เบลอโมเสก/พิมพ์ไทย-อังกฤษ และ **กดลูกกลิ้ง (คลิกกลาง)** เพื่อคัดลอกลงคลิปบอร์ดแล้วปิดทันทีด้วยเมาส์มือเดียว
 - **มาโคร**: กดคีย์ / กดค้าง / ปล่อย / พิมพ์ข้อความ / รอ · เล่นแบบ **กด 1 ครั้ง** (กดซ้ำเพื่อหยุด) หรือ **กดค้างวนซ้ำ** (ปล่อยแล้วหยุด) · คีย์ที่ค้างอยู่จะถูกปล่อยให้เองเมื่อมาโครหยุด
 - **5 Profile**: สลับจากปุ่มในหน้าต่าง ไอคอนในถาด หรือปุ่มบนเมาส์ · คัดลอก / Export / Import ได้
 - **Profile 5 ตามโปรแกรม**: เช่น ใน Archicad ปุ่มข้างทำคำสั่งของ Archicad กลับมาโปรแกรมอื่นใช้ค่าปกติ

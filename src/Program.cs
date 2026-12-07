@@ -9,9 +9,9 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCompany("GAYRAY")]
 [assembly: System.Reflection.AssemblyProduct("G6 by GAYRAY")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 GAYRAY")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.1.0")]
 
 namespace G6Tool
 {
@@ -51,6 +51,7 @@ namespace G6Tool
                     Native.PostMessage(Native.HWND_BROADCAST, MainForm.ShowMeMessage, IntPtr.Zero, IntPtr.Zero);
                     return 0;
                 }
+                try { Native.SetProcessDPIAware(); } catch { }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 var cfg = AppConfig.Load(AppConfig.DefaultPath);

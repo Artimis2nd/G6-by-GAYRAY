@@ -103,7 +103,7 @@ namespace G6Tool
         public MainForm(AppConfig cfg)
         {
             config = cfg;
-            Text = L.AppName;
+            Text = L.AppTitle;
             Icon = AppIcon.Make();
             BackColor = Bg;
             ForeColor = Text1;
@@ -124,6 +124,7 @@ namespace G6Tool
             hook.Remapped += OnRemapped;
             hook.Start();
             ActionRunner.NextProfileRequested += CycleProfile;
+            ActionRunner.ScreenshotRequested += () => SnapHost.Capture(hook);
             WebButton.Apply(config);
             UpdateProfileChip();
             if (!config.StartupDefaultApplied)
@@ -133,7 +134,7 @@ namespace G6Tool
                 Persist();
             }
 
-            tray = new NotifyIcon { Icon = Icon, Text = L.AppName, Visible = true, ContextMenuStrip = BuildTrayMenu() };
+            tray = new NotifyIcon { Icon = Icon, Text = L.AppTitle, Visible = true, ContextMenuStrip = BuildTrayMenu() };
             tray.DoubleClick += (s, e) => ShowWindow();
 
             statusTimer.Tick += (s, e) => UpdateStatus();
@@ -150,7 +151,7 @@ namespace G6Tool
             var header = new Panel { Dock = DockStyle.Top, Height = 74, BackColor = PanelBg, Padding = new Padding(20, 12, 20, 10) };
             // GAYRAY picture (round) next to the name; clicking either opens About
             var avatar = new PictureBox { Image = AppIcon.Round(54), Size = new Size(54, 54), Location = new Point(20, 10), Cursor = Cursors.Hand, BackColor = PanelBg };
-            var title = new Label { Text = L.AppName, Font = TitleFont, ForeColor = Text1, AutoSize = true, Location = new Point(82, 8), Cursor = Cursors.Hand };
+            var title = new Label { Text = L.AppTitle, Font = TitleFont, ForeColor = Text1, AutoSize = true, Location = new Point(82, 8), Cursor = Cursors.Hand };
             var sub = new Label { Text = L.T("ATTACK SHARK G6 · โปรแกรมตั้งปุ่มแบบพกพา", "ATTACK SHARK G6 · portable button tool"), ForeColor = Muted, AutoSize = true, Location = new Point(85, 46) };
             avatar.Click += (s, e) => AboutDialog.Show(this);
             title.Click += (s, e) => AboutDialog.Show(this);
@@ -250,7 +251,7 @@ namespace G6Tool
             cboKind.ForeColor = Text1;
             cboKind.Location = new Point(14, 40);
             cboKind.Width = 300;
-            cboKind.MaxDropDownItems = 22;
+            cboKind.MaxDropDownItems = 26;
             foreach (ActionKind k in Enum.GetValues(typeof(ActionKind))) cboKind.Items.Add(new KindItem(k));
             cboKind.SelectedIndexChanged += (s, e) => UpdateEditorFields();
 
@@ -331,6 +332,9 @@ namespace G6Tool
         {
             var m = new ContextMenuStrip();
             m.Items.Add(L.T("เปิดหน้าต่าง", "Open window"), null, (s, e) => ShowWindow());
+            m.Items.Add(L.T("แคปหน้าจอ (Artimis-Snap v" + SnapHost.Version + ")", "Screenshot (Artimis-Snap v" + SnapHost.Version + ")"), null, (s, e) => SnapHost.Capture(hook, 180));
+            m.Items.Add(L.T("เปิดโฟลเดอร์ Captures", "Open Captures folder"), null, (s, e) => SnapHost.OpenCapturesFolder());
+            m.Items.Add(new ToolStripSeparator());
             miEnable = new ToolStripMenuItem(L.T("เปิดการแปลงปุ่ม", "Remapping on"), null, (s, e) => SetEnabled(!config.RemapEnabled)) { Checked = config.RemapEnabled };
             miStartup = new ToolStripMenuItem(L.T("เปิดพร้อม Windows", "Start with Windows"), null, (s, e) => SetStartup(!IsStartup())) { Checked = IsStartup() };
             m.Items.Add(miEnable);
@@ -536,7 +540,7 @@ namespace G6Tool
             // what the mouse does now; the Web release goes to the action its press ran
             var a = b == G6Button.Web && !down && webHeld != null ? webHeld : config.Resolve(b, ForegroundApp.ExeName);
             if (b == G6Button.Web) webHeld = down ? a : null;
-            if (b == G6Button.Web && config.RemapEnabled && a.Kind != ActionKind.Default)
+            if (b == G6Button.Web && !SnapHost.IsActive && config.RemapEnabled && a.Kind != ActionKind.Default)
             {
                 // the Web button is only visible to Raw Input, so its action runs from here
                 if (down) ActionRunner.Down(a); else ActionRunner.Up(a);

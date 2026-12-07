@@ -21,6 +21,9 @@ namespace G6Tool
         readonly Dictionary<G6Button, ButtonAction> held = new Dictionary<G6Button, ButtonAction>();
         bool desktopSwallowing;
 
+        // paused temporarily while an internal overlay (e.g. Artimis-Snap) is open
+        public volatile bool Paused;
+
         // (button, isDown, action) after an input was remapped; raised on the UI thread
         public event Action<G6Button, bool, ButtonAction> Remapped;
 
@@ -71,7 +74,7 @@ namespace G6Tool
             if (nCode >= 0)
             {
                 var s = (Native.MSLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(Native.MSLLHOOKSTRUCT));
-                if ((s.flags & Native.LLMHF_INJECTED) == 0 && config().RemapEnabled)
+                if ((s.flags & Native.LLMHF_INJECTED) == 0 && !Paused && config().RemapEnabled)
                 {
                     int msg = wParam.ToInt32();
                     if (msg == Native.WM_MOUSEWHEEL)
@@ -99,7 +102,7 @@ namespace G6Tool
                 bool injected = (s.flags & Native.LLKHF_INJECTED) != 0;
                 // never log keys: only Win+D (the Desktop button) is looked at, see DesktopKey
                 // the Web button arrives as WM_APPCOMMAND, not as a key: see WebButton
-                if (!injected && s.vkCode == VK_D && config().RemapEnabled && DesktopKey(down)) return (IntPtr)1;
+                if (!injected && !Paused && s.vkCode == VK_D && config().RemapEnabled && DesktopKey(down)) return (IntPtr)1;
             }
             return Native.CallNextHookEx(keyHook, nCode, wParam, lParam);
         }

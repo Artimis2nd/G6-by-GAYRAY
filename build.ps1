@@ -28,7 +28,7 @@ $ico = Join-Path $out 'g6.ico'
 $avatar = Join-Path $root 'assets\gayray.jpg'
 
 $args = @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/langversion:latest', '/nostdlib-',
-          '/codepage:65001', "/out:$exe", "/win32icon:$ico", "/resource:$ico,G6Tool.g6.ico", "/resource:$avatar,G6Tool.gayray.jpg") +
+          '/define:EMBEDDED_SNAP', '/codepage:65001', "/out:$exe", "/win32icon:$ico", "/resource:$ico,G6Tool.g6.ico", "/resource:$avatar,G6Tool.gayray.jpg") +
         ($refs | ForEach-Object { "/reference:$_" }) + $src
 & $csc @args
 if ($LASTEXITCODE -ne 0) { throw "compile failed ($LASTEXITCODE)" }

@@ -32,12 +32,14 @@ namespace G6Tool
             c.Set(G6Button.Web, new ButtonAction(ActionKind.Keys, "Ctrl+C"));
             c.Set(G6Button.Desktop, new ButtonAction(ActionKind.Run, @"C:\Windows\notepad.exe"));
             c.Set(G6Button.WheelUp, new ButtonAction(ActionKind.Text, "สวัสดี \"G6\""));
+            c.Set(G6Button.Back, new ButtonAction(ActionKind.Screenshot));
             c.Save(tmp);
             var r = AppConfig.Load(tmp);
             Check("config RemapEnabled", r.RemapEnabled == false);
             Check("config Web keys", r.Get(G6Button.Web).Kind == ActionKind.Keys && r.Get(G6Button.Web).Value == "Ctrl+C");
             Check("config Desktop run", r.Get(G6Button.Desktop).Kind == ActionKind.Run && r.Get(G6Button.Desktop).Value == @"C:\Windows\notepad.exe");
             Check("config Thai text", r.Get(G6Button.WheelUp).Value == "สวัสดี \"G6\"");
+            Check("config Screenshot action", r.Get(G6Button.Back).Kind == ActionKind.Screenshot);
             Check("config unset = Default", r.Get(G6Button.Left).Kind == ActionKind.Default);
             Check("kind stored by name", File.ReadAllText(tmp).Contains("\"Kind\":\"Keys\"") || File.ReadAllText(tmp).Contains("\"Kind\": \"Keys\""));
             File.WriteAllText(tmp, "{\"Version\":1,\"RemapEnabled\":true,\"Buttons\":{\"Web\":{\"Kind\":\"Bogus\"}}}");

@@ -5,6 +5,8 @@ namespace G6Tool
     internal static class L
     {
         public const string AppName = "G6 by GAYRAY";
+        public static string Version { get { return typeof(L).Assembly.GetName().Version.ToString(3); } }
+        public static string AppTitle { get { return AppName + " v" + Version; } }
 
         public static bool En;
 

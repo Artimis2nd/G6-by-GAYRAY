@@ -17,7 +17,7 @@ namespace G6Tool
         MouseLeft, MouseRight, MouseMiddle, MouseBack, MouseForward, DoubleClick, WheelUp, WheelDown,
         Keys, ShowDesktop, BrowserHome,
         MediaPlayPause, MediaNext, MediaPrev, VolumeUp, VolumeDown, VolumeMute,
-        SwitchLanguage, NextProfile,
+        SwitchLanguage, NextProfile, Screenshot,
         Run, Text, Macro
     }
 

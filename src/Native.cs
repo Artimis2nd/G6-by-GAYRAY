@@ -131,5 +131,7 @@ namespace G6Tool
         public static extern bool CloseHandle(IntPtr handle);
         [DllImport("kernel32.dll")]
         public static extern bool GetProcessTimes(IntPtr process, out long creation, out long exit, out long kernel, out long user);
+        [DllImport("user32.dll")]
+        public static extern bool SetProcessDPIAware();
     }
 }

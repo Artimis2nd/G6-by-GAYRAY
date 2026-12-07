@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 — 2026-12-07
+
+- Built-in **Artimis-Snap v1.5** screenshot & annotation tool inside `G6Tool.exe` — assign **Screenshot (Artimis-Snap)** directly to any mouse button without a separate `.exe`
+- Automatically pauses G6 mouse remapping while the capture overlay is open so left-drag, right-click mode toggle, and middle-click quick copy work normally
+- Added **Screenshot (Artimis-Snap)** and **Open Captures folder** shortcuts to the System Tray menu
+- Added `sync_snap.ps1` to pull future Artimis-Snap updates directly into G6
+
 ## 1.0.0 — 2026-10-22
 First public release.
 
