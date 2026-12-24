@@ -298,6 +298,21 @@ namespace G6Tool
 
             var r7 = LayoutFixer.Fix("Hello world, this is a normal sentence.");
             Check("layout valid English unchanged", !r7.Changed);
+
+            var r8 = LayoutFixer.Fix("สวัสดีครับ วันนี้คุยเรื่อง dkimf]v'");
+            Check("layout mixed Thai + EN tail", r8.Changed && r8.FixedText == "สวัสดีครับ วันนี้คุยเรื่อง การทดลอง" && r8.TargetLayout == TargetLayout.Thai);
+
+            var r9 = LayoutFixer.Fix("สวัสดีครับ ใช้ Windows 11 อยู่");
+            Check("layout mixed valid Thai + valid English unchanged", !r9.Changed);
+
+            var r10 = LayoutFixer.Fix("วันนี้เป้นวันททดดสอบ เเบบน้ีท่ีเป็็น ก้ได้");
+            Check("typo Thai 3-layer fix", r10.Changed && r10.FixedText == "วันนี้เป็นวันทดสอบ แบบนี้ที่เป็น ก็ได้");
+
+            var r11 = LayoutFixer.Fix("ทททดสอบ ปปรระะชุม โทรศัพท");
+            Check("typo Thai stutter + context", r11.Changed && r11.FixedText == "ทดสอบ ประชุม โทรศัพท์");
+
+            var r12 = LayoutFixer.Fix("กรรม บรรทัด ถนน ออกกำลังกาย ก้มหน้า ก้น มากกก จ้าา โทรศัพท์");
+            Check("typo safety guards preserve valid Thai", !r12.Changed);
         }
 
         static bool Set(AppRule r, G6Button b, ActionKind k) { r.Set(b, new ButtonAction(k)); return true; }

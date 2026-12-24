@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 — 2026-12-24
+
+- Upgraded **Fix wrong layout / CapsLock** (`แก้ข้อความพิมพ์ผิดภาษา / CapsLock`):
+  - **Silent mode**: removed the popup Toast so it never blocks the input field
+  - **Smart Segment / Tail Fixer**: when mixing valid Thai with a wrong-layout tail (e.g. `สวัสดีครับ วันนี้คุยเรื่อง dkimf]v'`), preserves the valid Thai prefix and fixes only the wrong-layout segment (`การทดลอง`)
+  - **Lightweight 3-layer Thai Typo Fixer** (offline, <1 ms): fixes double-typed vowels/inverted tone marks (`เเ→แ`, `ท่ี→ที่`, `เป็็น→เป็น`), abnormal consonant stutters (`ททดดสอบ→ทดสอบ`, `ปปรระะชุม→ประชุม`), and common unambiguous Thai keyboard typos (`เป้น→เป็น`, `เห้น→เห็น`, `เสร้จ→เสร็จ`, `ก้ได้→ก็ได้`, etc.) while preserving valid Thai words (`กรรม`, `บรรทัด`, `ถนน`, `ก้ม`, `มากกก`)
+
 ## 1.3.0 — 2026-12-24
 
 - Added **Fix wrong layout / CapsLock** (`แก้ข้อความพิมพ์ผิดภาษา / CapsLock`) button action:

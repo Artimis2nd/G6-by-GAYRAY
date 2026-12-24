@@ -126,7 +126,7 @@ namespace G6Tool
             hook.Start();
             ActionRunner.NextProfileRequested += CycleProfile;
             ActionRunner.ScreenshotRequested += () => SnapHost.Capture(hook);
-            ActionRunner.FixLanguageRequested += () => LayoutFixer.RunInForeground(hook, toast);
+            ActionRunner.FixLanguageRequested += () => LayoutFixer.RunInForeground(hook);
             WebButton.Apply(config);
             UpdateProfileChip();
             if (!config.StartupDefaultApplied)
@@ -414,8 +414,8 @@ namespace G6Tool
             if (k == ActionKind.Keys) hint = typingKeys ? KeysTypingHint : L.T("คลิกช่องด้านบน แล้วกดคีย์ลัดจริง เช่น Ctrl+C · คีย์ที่ Windows จองไว้ (เช่น Win+Shift+S) กด \"พิมพ์เอง\" แล้วพิมพ์แทน",
                                                                   "Click the box above and press the shortcut, e.g. Ctrl+C · for keys Windows keeps (e.g. Win+Shift+S) press \"Type it\" and type them");
             if (k == ActionKind.FixLanguage)
-                hint = L.T("คลุมดำข้อความแล้วกดปุ่มเพื่อแก้เฉพาะที่เลือก หรือกดได้เลยเพื่อแก้ทั้งช่อง · ปิด CapsLock และสลับภาษาให้ตรงอัตโนมัติ",
-                           "Select text to fix only the selection, or press without selecting to fix the whole input box · turns CapsLock off and switches layout automatically");
+                hint = L.T("คลุมดำเพื่อแก้เฉพาะที่เลือก หรือกดได้เลยเพื่อแก้ทั้งช่อง (แก้เฉพาะช่วงที่ผิดภาษา + คำผิดไทยพื้นฐาน เช่น เป้น→เป็น, ททดดสอบ→ทดสอบ) · ปิด CapsLock และสลับภาษาเงียบๆ",
+                           "Select text to fix only the selection, or press without selecting to fix the whole box (fixes wrong-layout segments + common Thai typos) · silently turns CapsLock off and switches layout");
             if (k == ActionKind.Macro)
                 hint = CanHold(current) ? L.T("หยุดมาโครที่กำลังเล่นทั้งหมดได้จากไอคอนในถาด → หยุดมาโครทั้งหมด", "Stop running macros from the tray icon → Stop all macros")
                                         : L.T("ปุ่มนี้ไม่ส่งจังหวะปล่อย: แบบกดค้างจะเล่น 1 รอบต่อการกด (กดซ้ำระหว่างเล่น = หยุด)", "This button has no release: hold mode plays once per press (press again while playing = stop)");

@@ -13,7 +13,9 @@ namespace G6Tool
         EnCapsToTh,
         ThToEn,
         ThCapsToTh,
-        EnCapsFix
+        EnCapsFix,
+        ThaiTypo,
+        Mixed
     }
 
     public enum TargetLayout
@@ -31,7 +33,8 @@ namespace G6Tool
         public TargetLayout TargetLayout;
     }
 
-    // Converts accidentally mistyped Thai/English text (Kedmanee <-> US QWERTY) and CapsLock mistakes.
+    // Converts accidentally mistyped Thai/English text (Kedmanee <-> US QWERTY), CapsLock mistakes,
+    // mixed-script segments, and common lightweight Thai typos — silently with no popup toast.
     internal static class LayoutFixer
     {
         // Paired physical keys on US QWERTY <-> Thai Kedmanee (unshifted, then shifted)
@@ -49,6 +52,72 @@ namespace G6Tool
         static readonly HashSet<char> ThToneMarks = new HashSet<char>("่้๊๋์");
         static readonly HashSet<char> ThCommonConsonants = new HashSet<char>("กขคงจชดตทนบปผฝพฟมยรลวสหอ");
         static readonly HashSet<char> ThRareConsonants = new HashSet<char>("ฃฅฆฌฎฏฐฑฒณษศ");
+        static readonly HashSet<char> ThNoRepeatVowels = new HashSet<char>("ิีึืุูั็ำะไใโแ่้๊๋์");
+        static readonly HashSet<char> ThSwapableVowels = new HashSet<char>("ิีึืุูั");
+
+        // Curated 100%-unambiguous Thai typos (never match valid Thai words)
+        static readonly KeyValuePair<string, string>[] SafeThaiTypos =
+        {
+            // h (้) instead of Shift+h (็)
+            P("แข้งแรง", "แข็งแรง"),
+            P("สวัสดีคัรบ", "สวัสดีครับ"),
+            P("อินเตอเนต", "อินเทอร์เน็ต"),
+            P("พาสเวิด", "พาสเวิร์ด"),
+            P("เป้น", "เป็น"),
+            P("เห้น", "เห็น"),
+            P("เต้ม", "เต็ม"),
+            P("เล้ก", "เล็ก"),
+            P("เจ้บ", "เจ็บ"),
+            P("เก้บ", "เก็บ"),
+            P("เด้ก", "เด็ก"),
+            P("เช้ด", "เช็ด"),
+            P("เช้ค", "เช็ค"),
+            P("เด้ด", "เด็ด"),
+            P("เป้ด", "เป็ด"),
+            P("เห้ด", "เห็ด"),
+            P("เบ้ด", "เบ็ด"),
+            P("เม้ด", "เม็ด"),
+            P("เย้บ", "เย็บ"),
+            P("เล้บ", "เล็บ"),
+            P("เข้ด", "เข็ด"),
+            P("เค้ม", "เค็ม"),
+            P("เสร้จ", "เสร็จ"),
+            P("เส้จ", "เสร็จ"),
+            P("เท้จ", "เท็จ"),
+            P("เพ้ชร", "เพชร"),
+            P("เซ้ต", "เซ็ต"),
+            P("เว้บ", "เว็บ"),
+            P("เหม้น", "เหม็น"),
+            // Shift+h (็) instead of h (้)
+            P("เข็า", "เข้า"),
+            P("เก็า", "เก้า"),
+            P("เช็า", "เช้า"),
+            P("เจ็า", "เจ้า"),
+            P("เท็า", "เท้า"),
+            P("เน็า", "เน่า"),
+            P("เป็า", "เป้า"),
+            P("เฝ็า", "เฝ้า"),
+            // Common transpositions / misspellings
+            P("ต้งอ", "ต้อง"),
+            P("ตอ้ง", "ต้อง"),
+            P("ดัวย", "ด้วย"),
+            P("คัรบ", "ครับ"),
+            P("ทงั้", "ทั้ง"),
+            P("มัย้", "มั้ย"),
+            P("ไมไ่ด้", "ไม่ได้"),
+            P("เหมิอน", "เหมือน"),
+            P("เหมืนอ", "เหมือน"),
+            P("ข้อมลู", "ข้อมูล"),
+            P("ขอบคณุ", "ขอบคุณ"),
+            P("ขอบคุน", "ขอบคุณ"),
+            P("ประมาน", "ประมาณ"),
+            P("อนุญาติ", "อนุญาต"),
+            P("สังเกตุ", "สังเกต"),
+            P("โอกาศ", "โอกาส"),
+            P("โปรแกม", "โปรแกรม")
+        };
+
+        static KeyValuePair<string, string> P(string k, string v) { return new KeyValuePair<string, string>(k, v); }
 
         static LayoutFixer()
         {
@@ -118,7 +187,277 @@ namespace G6Tool
             return sb.ToString();
         }
 
+        // Lightweight 3-layer Thai typo fixer (structural rules + abnormal stutter + safe dictionary)
+        public static string FixThaiTypos(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+
+            // Layer 1: structural vowel/tone mark normalization
+            string s = text.Replace("เเ", "แ").Replace("\u0E4D\u0E32", "ำ");
+
+            // Swap inverted ToneMark + Above/Below Vowel (e.g., ท่ี -> ที่, ก้ั -> กั้)
+            var chars = s.ToCharArray();
+            for (int i = 0; i < chars.Length - 1; i++)
+            {
+                if (ThToneMarks.Contains(chars[i]) && ThSwapableVowels.Contains(chars[i + 1]))
+                {
+                    char tmp = chars[i];
+                    chars[i] = chars[i + 1];
+                    chars[i + 1] = tmp;
+                }
+            }
+            s = new string(chars);
+
+            // Deduplicate repeated Thai vowels/tone marks that can never repeat
+            var sb = new StringBuilder(s.Length);
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (i > 0 && c == s[i - 1] && ThNoRepeatVowels.Contains(c))
+                    continue;
+                sb.Append(c);
+            }
+            s = sb.ToString();
+
+            // Layer 2: abnormal Thai consonant stutter
+            // 2a) Consecutive doubled consonant pairs (AABB, e.g. ททดดสอบ -> ทดสอบ, ปปรระะชุม -> ประชุม)
+            sb.Length = 0;
+            int idx = 0;
+            while (idx < s.Length)
+            {
+                if (idx + 3 < s.Length &&
+                    IsThaiConsonant(s[idx]) && s[idx] == s[idx + 1] && s[idx] != 'อ' &&
+                    IsThaiConsonant(s[idx + 2]) && s[idx + 2] == s[idx + 3] &&
+                    s[idx] != s[idx + 2])
+                {
+                    // Collapse a run of 2+ consecutive doubled Thai letters (consonants or vowels)
+                    while (idx + 1 < s.Length && IsThaiChar(s[idx]) && s[idx] == s[idx + 1])
+                    {
+                        sb.Append(s[idx]);
+                        idx += 2;
+                    }
+                    continue;
+                }
+                sb.Append(s[idx]);
+                idx++;
+            }
+            s = sb.ToString();
+
+            // 2b) 3+ identical Thai consonants NOT at the end of a word (preserves chat elongation like มากกก)
+            sb.Length = 0;
+            idx = 0;
+            while (idx < s.Length)
+            {
+                if (IsThaiConsonant(s[idx]))
+                {
+                    int end = idx + 1;
+                    while (end < s.Length && s[end] == s[idx]) end++;
+                    int runLen = end - idx;
+                    bool followedByThai = (end < s.Length && IsThaiChar(s[end]));
+                    if (runLen >= 3 && followedByThai)
+                    {
+                        sb.Append(s[idx]);
+                        idx = end;
+                        continue;
+                    }
+                }
+                sb.Append(s[idx]);
+                idx++;
+            }
+            s = sb.ToString();
+
+            // Layer 3: curated 100%-unambiguous Thai typo dictionary
+            for (int i = 0; i < SafeThaiTypos.Length; i++)
+            {
+                if (s.IndexOf(SafeThaiTypos[i].Key, StringComparison.Ordinal) >= 0)
+                    s = s.Replace(SafeThaiTypos[i].Key, SafeThaiTypos[i].Value);
+            }
+
+            // Context-safe fixes: "ก้" -> "ก็" when NOT part of ก้ม/ก้น/ก้ง/ก้อ/etc., and "โทรศัพท" without ์
+            s = FixContextSensitiveThaiTypos(s);
+            return s;
+        }
+
+        static string FixContextSensitiveThaiTypos(string s)
+        {
+            if (s.IndexOf("ก้", StringComparison.Ordinal) < 0 && s.IndexOf("โทรศัพท", StringComparison.Ordinal) < 0)
+                return s;
+
+            var sb = new StringBuilder(s.Length + 4);
+            int i = 0;
+            while (i < s.Length)
+            {
+                if (i + 1 < s.Length && s[i] == 'ก' && s[i + 1] == '้')
+                {
+                    char prev = i > 0 ? s[i - 1] : '\0';
+                    char next = i + 2 < s.Length ? s[i + 2] : '\0';
+                    // Never touch แก้/เก้/โก้/ไก้ (preceded by leading vowel) or ก้ม/ก้น/ก้ง/ก้อ/ก้า/etc.
+                    bool precededByLeadingVowel = ThLeadingVowels.Contains(prev);
+                    bool looksLikeValidWord = next == 'ม' || next == 'น' || next == 'ง' || next == 'อ' ||
+                                              next == 'า' || next == 'ย' || next == 'ว' || next == 'บ' ||
+                                              next == 'ด' || next == 'ก' || next == 'ป' || next == 'ต';
+                    if (!precededByLeadingVowel && !looksLikeValidWord)
+                    {
+                        sb.Append("ก็");
+                        i += 2;
+                        continue;
+                    }
+                }
+                if (i + 7 <= s.Length && string.CompareOrdinal(s, i, "โทรศัพท", 0, 7) == 0)
+                {
+                    char next = i + 7 < s.Length ? s[i + 7] : '\0';
+                    if (next != '์')
+                    {
+                        sb.Append("โทรศัพท์");
+                        i += 7;
+                        continue;
+                    }
+                }
+                sb.Append(s[i]);
+                i++;
+            }
+            return sb.ToString();
+        }
+
+        // Smart Segment / Tail Fixer: handles both full-box wrong layout and mixed text
+        // (e.g. "สวัสดีครับ วันนี้คุยเรื่อง dkimf]v'" -> "สวัสดีครับ วันนี้คุยเรื่อง การทดลอง")
+        // plus lightweight Thai typo fixing on Thai segments.
         public static FixResult Fix(string text)
+        {
+            var none = new FixResult { Changed = false, FixedText = text, Mode = FixMode.None, TargetLayout = TargetLayout.None };
+            if (string.IsNullOrWhiteSpace(text)) return none;
+
+            int thaiCount = 0, asciiLetterCount = 0;
+            foreach (char c in text)
+            {
+                if (IsThaiChar(c)) thaiCount++;
+                else if (IsAsciiLetter(c)) asciiLetterCount++;
+            }
+
+            // Pure single-script input: run direct whole-text fix + Thai typo fix
+            if (thaiCount == 0 || asciiLetterCount == 0)
+            {
+                var r = FixSingleBlock(text);
+                string fixedText = r.Changed ? r.FixedText : text;
+                FixMode mode = r.Mode;
+                TargetLayout layout = r.TargetLayout;
+
+                if (ContainsThai(fixedText))
+                {
+                    string typoFixed = FixThaiTypos(fixedText);
+                    if (typoFixed != fixedText)
+                    {
+                        fixedText = typoFixed;
+                        if (mode == FixMode.None) mode = FixMode.ThaiTypo;
+                        if (layout == TargetLayout.None) layout = TargetLayout.Thai;
+                    }
+                }
+
+                if (fixedText == text) return none;
+                return new FixResult { Changed = true, FixedText = fixedText, Mode = mode, TargetLayout = layout };
+            }
+
+            // Mixed Thai + ASCII input: split into script runs (preserving whitespace and newlines)
+            // so valid Thai prefix stays untouched while wrong-layout tail/segment is fixed.
+            var sb = new StringBuilder(text.Length);
+            bool anyLayoutFixed = false;
+            bool anyTypoFixed = false;
+            FixMode lastMode = FixMode.None;
+            TargetLayout lastLayout = TargetLayout.None;
+
+            var segments = SplitByScript(text);
+            for (int i = 0; i < segments.Count; i++)
+            {
+                string seg = segments[i];
+                if (string.IsNullOrWhiteSpace(seg))
+                {
+                    sb.Append(seg);
+                    continue;
+                }
+
+                var r = FixSingleBlock(seg);
+                string outSeg = r.Changed ? r.FixedText : seg;
+                if (r.Changed)
+                {
+                    anyLayoutFixed = true;
+                    lastMode = r.Mode;
+                    lastLayout = r.TargetLayout;
+                }
+
+                if (ContainsThai(outSeg))
+                {
+                    string typoFixed = FixThaiTypos(outSeg);
+                    if (typoFixed != outSeg)
+                    {
+                        outSeg = typoFixed;
+                        anyTypoFixed = true;
+                        if (lastLayout == TargetLayout.None) lastLayout = TargetLayout.Thai;
+                    }
+                }
+
+                sb.Append(outSeg);
+            }
+
+            string resultText = sb.ToString();
+            if (resultText == text) return none;
+
+            FixMode finalMode = anyLayoutFixed ? (anyTypoFixed ? FixMode.Mixed : lastMode) : FixMode.ThaiTypo;
+            return new FixResult { Changed = true, FixedText = resultText, Mode = finalMode, TargetLayout = lastLayout };
+        }
+
+        // Splits text into alternating runs of: newlines, Thai-script runs, and ASCII-script runs.
+        // Whitespace between tokens of the same script stays inside the same run so multi-word
+        // wrong-layout phrases (e.g. "l;ylfu8iy[ dkimf]v'") are scored together.
+        static List<string> SplitByScript(string text)
+        {
+            var result = new List<string>();
+            int i = 0;
+            while (i < text.Length)
+            {
+                // Preserve line breaks as boundaries
+                if (text[i] == '\r' || text[i] == '\n')
+                {
+                    int start = i;
+                    while (i < text.Length && (text[i] == '\r' || text[i] == '\n')) i++;
+                    result.Add(text.Substring(start, i - start));
+                    continue;
+                }
+
+                // Preserve horizontal whitespace between different script runs
+                if (text[i] == ' ' || text[i] == '\t')
+                {
+                    int start = i;
+                    while (i < text.Length && (text[i] == ' ' || text[i] == '\t')) i++;
+                    result.Add(text.Substring(start, i - start));
+                    continue;
+                }
+
+                // Classify current non-whitespace token (Thai vs ASCII)
+                bool isThaiRun = IsThaiChar(text[i]);
+                int segStart = i;
+                while (i < text.Length && text[i] != '\r' && text[i] != '\n')
+                {
+                    if (text[i] == ' ' || text[i] == '\t')
+                    {
+                        // Look ahead past spaces: if the next token is the same script, merge into this run
+                        int ws = i;
+                        while (ws < text.Length && (text[ws] == ' ' || text[ws] == '\t')) ws++;
+                        if (ws < text.Length && text[ws] != '\r' && text[ws] != '\n' && IsThaiChar(text[ws]) == isThaiRun)
+                        {
+                            i = ws;
+                            continue;
+                        }
+                        break;
+                    }
+                    if (IsThaiChar(text[i]) != isThaiRun) break;
+                    i++;
+                }
+                result.Add(text.Substring(segStart, i - segStart));
+            }
+            return result;
+        }
+
+        static FixResult FixSingleBlock(string text)
         {
             var none = new FixResult { Changed = false, FixedText = text, Mode = FixMode.None, TargetLayout = TargetLayout.None };
             if (string.IsNullOrWhiteSpace(text)) return none;
@@ -131,7 +470,6 @@ namespace G6Tool
                 else if (c >= 'a' && c <= 'z') { asciiLetterCount++; lowerCount++; }
             }
 
-            // Evaluate the original text's naturalness in its dominant script
             double origScore = Math.Max(ScoreThai(text), ScoreEnglish(text));
 
             string bestText = text;
@@ -204,6 +542,12 @@ namespace G6Tool
 
             if (bestMode == FixMode.None || bestText == text) return none;
             return new FixResult { Changed = true, FixedText = bestText, Mode = bestMode, TargetLayout = bestLayout };
+        }
+
+        static bool ContainsThai(string s)
+        {
+            foreach (char c in s) if (IsThaiChar(c)) return true;
+            return false;
         }
 
         static bool IsThaiChar(char c) { return c >= '\u0E00' && c <= '\u0E7F'; }
@@ -281,7 +625,6 @@ namespace G6Tool
                 }
                 else
                 {
-                    // ASCII punctuation glued inside Thai words is usually a bad mapping
                     if (IsThaiChar(prev) && IsThaiChar(next)) score -= 2.5;
                 }
             }
@@ -304,7 +647,6 @@ namespace G6Tool
                     if (isUpper) wordUpper++; else wordLower++;
                     if (IsEnglishVowel(c)) wordVowels++;
 
-                    // Mid-word uppercase after lowercase (like "xyPsk" or "hELLO") is a strong signal of wrong layout or CapsLock
                     if (wordLen > 0 && isUpper && wordLower > 0)
                         score -= 3.0;
                     else
@@ -318,10 +660,8 @@ namespace G6Tool
                     {
                         if (wordLen >= 2)
                             score += wordVowels > 0 ? 1.2 : (wordLen >= 4 ? -2.5 : -0.5);
-                        // All-caps long word penalty so CapsLock-fix beats all-caps English
                         if (wordLen >= 3 && wordUpper == wordLen)
                             score -= 1.5;
-                        // Normal lowercase / TitleCase bonus
                         if (wordLen >= 2 && wordLower >= wordLen - 1)
                             score += 0.6;
 
@@ -338,13 +678,11 @@ namespace G6Tool
                         {
                             char prev = i > 0 ? s[i - 1] : '\0';
                             char next = i + 1 < s.Length ? s[i + 1] : '\0';
-                            // Punctuation or digit glued between ASCII letters (e.g., "f]v'", "gik0t", "me.sh", "hw-,y")
                             if (IsAsciiLetter(prev) && IsAsciiLetter(next) && c != '\'' && c != '-')
                                 score -= 4.0;
                             else if ((c == '\'' || c == '-' || c == '.' || c == ',' || c == ']' || c == '[' || c == ';' || c == '/') &&
                                      (IsAsciiLetter(prev) || IsAsciiLetter(next)))
                             {
-                                // Normal apostrophe in contractions ("don't") vs weird Thai-mapped quotes ("'ko", "w'", "]v'")
                                 bool normalApostrophe = (c == '\'' && IsAsciiLetter(prev) && IsAsciiLetter(next));
                                 bool normalEndPunct = ((c == '.' || c == ',' || c == '?' || c == '!') && IsAsciiLetter(prev) && (next == '\0' || char.IsWhiteSpace(next)));
                                 if (!normalApostrophe && !normalEndPunct)
@@ -361,11 +699,12 @@ namespace G6Tool
             return letters == 0 ? -100 : score;
         }
 
-        // Executes the live fix in the active window: copy selection (or Ctrl+A if none), convert, paste,
-        // turn off CapsLock if on, and align keyboard layout.
+        // Executes the live fix silently in the active window:
+        // copy selection (or Ctrl+A if none), run smart segment + typo fix, paste back,
+        // turn off CapsLock if on, and align keyboard layout. No toast popup.
         static bool busy;
 
-        public static void RunInForeground(InputHook hook, Toast toast)
+        public static void RunInForeground(InputHook hook)
         {
             if (busy) return;
             busy = true;
@@ -406,18 +745,10 @@ namespace G6Tool
                     catch { }
                 }
 
-                if (string.IsNullOrEmpty(text))
-                {
-                    if (toast != null) toast.Flash(L.T("ไม่พบข้อความให้แก้ไข", "No text found to fix"));
-                    return;
-                }
+                if (string.IsNullOrEmpty(text)) return;
 
                 var result = Fix(text);
-                if (!result.Changed)
-                {
-                    if (toast != null) toast.Flash(L.T("ข้อความถูกต้องอยู่แล้ว", "Text already looks fine"));
-                    return;
-                }
+                if (!result.Changed) return;
 
                 try
                 {
@@ -434,15 +765,12 @@ namespace G6Tool
                 Thread.Sleep(110);
 
                 // Turn off CapsLock if it was accidentally left on
-                bool turnedOffCaps = false;
                 if ((Native.GetKeyState((int)Keys.Capital) & 1) != 0)
                 {
                     KeyCombo.Tap(Keys.Capital);
-                    turnedOffCaps = true;
                 }
 
                 // Switch keyboard layout if it doesn't match the fixed text's target language
-                bool switchedLang = false;
                 if (result.TargetLayout != TargetLayout.None)
                 {
                     IntPtr fg = Native.GetForegroundWindow();
@@ -455,22 +783,13 @@ namespace G6Tool
                         (result.TargetLayout == TargetLayout.English && isThai))
                     {
                         KeyCombo.Tap(Keys.LWin, Keys.Space);
-                        switchedLang = true;
                     }
                 }
 
-                // Restore the user's previous clipboard text so we don't clobber it
+                // Restore the user's previous clipboard text
                 if (hadClipText && prevClip != null)
                 {
                     try { Clipboard.SetText(prevClip); } catch { }
-                }
-
-                if (toast != null)
-                {
-                    string msg = DescribeMode(result.Mode);
-                    if (turnedOffCaps) msg += L.T(" · ปิด CapsLock", " · CapsLock off");
-                    if (switchedLang) msg += L.T(" · สลับภาษาแล้ว", " · layout switched");
-                    toast.Flash(msg);
                 }
             }
             catch (Exception ex)
@@ -494,19 +813,6 @@ namespace G6Tool
                 if (Native.GetClipboardSequenceNumber() != beforeSeq) return true;
             }
             return Native.GetClipboardSequenceNumber() != beforeSeq;
-        }
-
-        static string DescribeMode(FixMode mode)
-        {
-            switch (mode)
-            {
-                case FixMode.EnToTh: return L.T("แก้ภาษาแล้ว (EN → ไทย)", "Fixed layout (EN → TH)");
-                case FixMode.EnCapsToTh: return L.T("แก้ภาษาแล้ว (EN+Caps → ไทย)", "Fixed layout (EN+Caps → TH)");
-                case FixMode.ThToEn: return L.T("แก้ภาษาแล้ว (ไทย → EN)", "Fixed layout (TH → EN)");
-                case FixMode.ThCapsToTh: return L.T("แก้ภาษาแล้ว (CapsLock → ไทย)", "Fixed layout (CapsLock → TH)");
-                case FixMode.EnCapsFix: return L.T("แก้ตัวพิมพ์ใหญ่-เล็กแล้ว (CapsLock)", "Fixed CapsLock case");
-                default: return L.T("แก้ภาษาแล้ว", "Fixed layout");
-            }
         }
     }
 }
