@@ -9,9 +9,9 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCompany("GAYRAY")]
 [assembly: System.Reflection.AssemblyProduct("G6 by GAYRAY")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 GAYRAY")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.2.0")]
 
 namespace G6Tool
 {
@@ -21,8 +21,8 @@ namespace G6Tool
         [STAThread]
         static int Main(string[] args)
         {
-            bool Has(string a) { return args.Any(x => string.Equals(x, a, StringComparison.OrdinalIgnoreCase)); }
-            string Arg(string a) { int i = Array.FindIndex(args, x => string.Equals(x, a, StringComparison.OrdinalIgnoreCase)); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+            Func<string, bool> Has = a => args.Any(x => string.Equals(x, a, StringComparison.OrdinalIgnoreCase));
+            Func<string, string> Arg = a => { int i = Array.FindIndex(args, x => string.Equals(x, a, StringComparison.OrdinalIgnoreCase)); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; };
 
             if (Has("--noop")) return 0; // launched by Explorer for the Web button (see WebButton)
             Log.Enabled = Has("--debug");
@@ -56,14 +56,7 @@ namespace G6Tool
                 Application.SetCompatibleTextRenderingDefault(false);
                 var cfg = AppConfig.Load(AppConfig.DefaultPath);
                 L.En = cfg.Language == "en";
-                var form = new MainForm(cfg);
-                if (Has("--tray"))
-                {
-                    // create the window handle without showing it
-                    form.WindowState = FormWindowState.Minimized;
-                    form.ShowInTaskbar = false;
-                    form.Load += (s, e) => { form.Hide(); form.WindowState = FormWindowState.Normal; form.ShowInTaskbar = true; };
-                }
+                var form = new MainForm(cfg, Has("--tray"));
                 Application.Run(form);
             }
             return 0;

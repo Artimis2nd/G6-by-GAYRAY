@@ -12,16 +12,63 @@ using System.Windows.Forms;
 #if !EMBEDDED_SNAP
 [assembly: AssemblyTitle("Artimis-Snap")]
 [assembly: AssemblyProduct("Artimis-Snap")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
-[assembly: AssemblyInformationalVersion("1.5")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyInformationalVersion("1.6")]
 #endif
 
 namespace ArtimisSnap
 {
     public static class SnapInfo
     {
-        public const string AppVersion = "1.5";
+        public const string AppVersion = "1.6";
+
+        private static string GetSettingsFilePath()
+        {
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return Path.Combine(Path.Combine(appData, "Artimis-Snap"), "last_save_dir.txt");
+        }
+
+        public static string GetLastSaveDir()
+        {
+            try
+            {
+                string settingsPath = GetSettingsFilePath();
+                if (File.Exists(settingsPath))
+                {
+                    string saved = File.ReadAllText(settingsPath, System.Text.Encoding.UTF8).Trim();
+                    if (!string.IsNullOrEmpty(saved) && Directory.Exists(saved))
+                    {
+                        return saved;
+                    }
+                }
+            }
+            catch { }
+
+            string fallback = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Captures");
+            try
+            {
+                if (!Directory.Exists(fallback)) Directory.CreateDirectory(fallback);
+            }
+            catch { }
+            return fallback;
+        }
+
+        public static void SaveLastSaveDir(string filePath)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(filePath)) return;
+                string dir = Path.GetDirectoryName(filePath);
+                if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+
+                string settingsPath = GetSettingsFilePath();
+                string settingsDir = Path.GetDirectoryName(settingsPath);
+                if (!Directory.Exists(settingsDir)) Directory.CreateDirectory(settingsDir);
+                File.WriteAllText(settingsPath, dir, System.Text.Encoding.UTF8);
+            }
+            catch { }
+        }
     }
 
 #if !EMBEDDED_SNAP
@@ -153,7 +200,7 @@ namespace ArtimisSnap
 
         private void OpenCapturesFolder()
         {
-            string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Captures");
+            string dir = SnapInfo.GetLastSaveDir();
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             System.Diagnostics.Process.Start("explorer.exe", dir);
         }
@@ -202,9 +249,11 @@ namespace ArtimisSnap
         Select,
         Rect,
         Ellipse,
+        Line,
         Arrow,
         Pen,
         Mosaic,
+        Highlight,
         Text
     }
 
@@ -940,9 +989,11 @@ namespace ArtimisSnap
             AddToolBtn(ref x, y, btnSize, gap, "select", "เลือก / ย้าย / แก้ไข (Select)", EditTool.Select, false);
             AddToolBtn(ref x, y, btnSize, gap, "rect", "สี่เหลี่ยม (Rectangle)", EditTool.Rect, false);
             AddToolBtn(ref x, y, btnSize, gap, "ellipse", "วงกลม (Circle/Ellipse)", EditTool.Ellipse, false);
+            AddToolBtn(ref x, y, btnSize, gap, "line", "เส้นตรง (Line) — กด Shift ค้างเพื่อล็อกแนวตรง", EditTool.Line, false);
             AddToolBtn(ref x, y, btnSize, gap, "arrow", "ลูกศร (Arrow)", EditTool.Arrow, false);
             AddToolBtn(ref x, y, btnSize, gap, "pen", "วาดอิสระ (Pen)", EditTool.Pen, false);
             AddToolBtn(ref x, y, btnSize, gap, "mosaic", "เบลอ/โมเสก (Mosaic)", EditTool.Mosaic, false);
+            AddToolBtn(ref x, y, btnSize, gap, "highlight", "ไฮไลท์กรอบโปร่งแสง (Highlight)", EditTool.Highlight, false);
             AddToolBtn(ref x, y, btnSize, gap, "text", "พิมพ์ข้อความ (Text)", EditTool.Text, false);
 
             fontSizeBox = new ComboBox();
@@ -1059,6 +1110,7 @@ namespace ArtimisSnap
             {
                 activeColor = c;
                 colorPickerBtn.BackColor = c;
+                if (toolbarPanel != null) toolbarPanel.Invalidate();
                 if (inlineTextBox != null)
                 {
                     inlineTextColor = c;
@@ -1080,7 +1132,7 @@ namespace ArtimisSnap
             item.Click += delegate
             {
                 activeStroke = width;
-                if (selectedAnnotation != null && selectedAnnotation.Tool != EditTool.Mosaic && selectedAnnotation.Tool != EditTool.Text)
+                if (selectedAnnotation != null && selectedAnnotation.Tool != EditTool.Mosaic && selectedAnnotation.Tool != EditTool.Highlight && selectedAnnotation.Tool != EditTool.Text)
                 {
                     selectedAnnotation.StrokeWidth = width;
                     Invalidate();
@@ -1258,6 +1310,10 @@ namespace ArtimisSnap
                 {
                     g.DrawEllipse(p, cx - 8, cy - 8, 16, 16);
                 }
+                else if (key == "line")
+                {
+                    g.DrawLine(p, cx - 7, cy + 7, cx + 7, cy - 7);
+                }
                 else if (key == "arrow")
                 {
                     g.DrawLine(p, cx - 7, cy + 7, cx + 7, cy - 7);
@@ -1282,6 +1338,15 @@ namespace ArtimisSnap
                     g.DrawLine(p, mr.Left, mr.Top + 7, mr.Left + 7, mr.Top);
                     g.DrawLine(p, mr.Left, mr.Bottom, mr.Right, mr.Top);
                     g.DrawLine(p, mr.Left + 7, mr.Bottom, mr.Right, mr.Top + 7);
+                }
+                else if (key == "highlight")
+                {
+                    Rectangle hr = new Rectangle(cx - 7, cy - 6, 14, 12);
+                    using (SolidBrush hfill = new SolidBrush(Color.FromArgb(120, activeColor.R, activeColor.G, activeColor.B)))
+                    {
+                        g.FillRectangle(hfill, hr);
+                    }
+                    g.DrawRectangle(p, hr);
                 }
                 else if (key == "text")
                 {
@@ -1727,6 +1792,10 @@ namespace ArtimisSnap
             else if (isDrawing && currentItem != null)
             {
                 Point clamped = ClampPoint(e.Location, selectionRect);
+                if ((currentItem.Tool == EditTool.Line || currentItem.Tool == EditTool.Arrow) && (ModifierKeys & Keys.Shift) == Keys.Shift)
+                {
+                    clamped = ClampPoint(SnapLineEndpoint(currentItem.Start, clamped), selectionRect);
+                }
                 currentItem.End = clamped;
                 currentItem.Rect = NormalizeRect(currentItem.Start, clamped);
                 if (currentItem.Tool == EditTool.Pen && currentItem.Points != null)
@@ -1816,7 +1885,7 @@ namespace ArtimisSnap
             {
                 isDrawing = false;
                 bool valid = (currentItem.Tool == EditTool.Pen && currentItem.Points.Count > 1) ||
-                             (currentItem.Tool == EditTool.Arrow && currentItem.Start != currentItem.End) ||
+                             ((currentItem.Tool == EditTool.Arrow || currentItem.Tool == EditTool.Line) && currentItem.Start != currentItem.End) ||
                              (currentItem.Rect.Width > 3 || currentItem.Rect.Height > 3);
                 if (valid)
                 {
@@ -2500,6 +2569,16 @@ namespace ArtimisSnap
                 return;
             }
 
+            if (item.Tool == EditTool.Highlight)
+            {
+                if (r.Width < 2 || r.Height < 2) return;
+                using (SolidBrush hb = new SolidBrush(Color.FromArgb(95, item.Color.R, item.Color.G, item.Color.B)))
+                {
+                    g.FillRectangle(hb, r);
+                }
+                return;
+            }
+
             if (item.Tool == EditTool.Text)
             {
                 List<TextLineSpan> lines = GetTextLinesWithOffsets(item.TextContent);
@@ -2531,6 +2610,10 @@ namespace ArtimisSnap
                 else if (item.Tool == EditTool.Ellipse)
                 {
                     g.DrawEllipse(pen, r);
+                }
+                else if (item.Tool == EditTool.Line)
+                {
+                    g.DrawLine(pen, p1, p2);
                 }
                 else if (item.Tool == EditTool.Arrow)
                 {
@@ -2580,12 +2663,11 @@ namespace ArtimisSnap
         {
             using (Bitmap bmp = RenderFinalBitmap())
             {
-                string capturesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Captures");
-                if (!Directory.Exists(capturesDir)) Directory.CreateDirectory(capturesDir);
+                string saveDir = SnapInfo.GetLastSaveDir();
 
                 using (SaveFileDialog dlg = new SaveFileDialog())
                 {
-                    dlg.InitialDirectory = capturesDir;
+                    dlg.InitialDirectory = saveDir;
                     dlg.FileName = "ArtimisSnap_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png";
                     dlg.Filter = "PNG Image (*.png)|*.png|JPEG Image (*.jpg)|*.jpg";
                     UnregisterEscHotkey();
@@ -2597,6 +2679,7 @@ namespace ArtimisSnap
                                 ? ImageFormat.Jpeg
                                 : ImageFormat.Png;
                             bmp.Save(dlg.FileName, fmt);
+                            SnapInfo.SaveLastSaveDir(dlg.FileName);
                             Close();
                         }
                     }
@@ -2684,7 +2767,7 @@ namespace ArtimisSnap
                 int ah = (selectedAnnotation != null) ? HitTestAnnotationHandle(selectedAnnotation, p) : -1;
                 if (ah >= 0)
                 {
-                    want = (selectedAnnotation.Tool == EditTool.Arrow) ? Cursors.SizeAll : CursorForHandle(ah);
+                    want = (selectedAnnotation.Tool == EditTool.Arrow || selectedAnnotation.Tool == EditTool.Line) ? Cursors.SizeAll : CursorForHandle(ah);
                 }
                 else if (selectedAnnotation != null && selectedAnnotation.Tool == EditTool.Text)
                 {
@@ -2853,7 +2936,7 @@ namespace ArtimisSnap
         private int HitTestAnnotationHandle(AnnotationItem item, Point p)
         {
             if (item == null) return -1;
-            if (item.Tool == EditTool.Rect || item.Tool == EditTool.Ellipse || item.Tool == EditTool.Mosaic)
+            if (item.Tool == EditTool.Rect || item.Tool == EditTool.Ellipse || item.Tool == EditTool.Mosaic || item.Tool == EditTool.Highlight)
             {
                 Point[] pts = GetHandlePoints(item.Rect);
                 for (int i = 0; i < pts.Length; i++)
@@ -2862,7 +2945,7 @@ namespace ArtimisSnap
                         return i;
                 }
             }
-            else if (item.Tool == EditTool.Arrow)
+            else if (item.Tool == EditTool.Arrow || item.Tool == EditTool.Line)
             {
                 if (Math.Abs(p.X - item.Start.X) <= 9 && Math.Abs(p.Y - item.Start.Y) <= 9) return 0;
                 if (Math.Abs(p.X - item.End.X) <= 9 && Math.Abs(p.Y - item.End.Y) <= 9) return 1;
@@ -2880,11 +2963,11 @@ namespace ArtimisSnap
                     if (Rectangle.Inflate(GetTextAnnotationBounds(item), TextBorderHitTol, TextBorderHitTol).Contains(p))
                         return item;
                 }
-                else if (item.Tool == EditTool.Mosaic)
+                else if (item.Tool == EditTool.Mosaic || item.Tool == EditTool.Highlight)
                 {
                     if (item.Rect.Contains(p)) return item;
                 }
-                else if (item.Tool == EditTool.Arrow)
+                else if (item.Tool == EditTool.Arrow || item.Tool == EditTool.Line)
                 {
                     if (DistanceToSegment(p, item.Start, item.End) <= Math.Max(8f, item.StrokeWidth + 5f)) return item;
                 }
@@ -2927,7 +3010,7 @@ namespace ArtimisSnap
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
             Color blue = Color.FromArgb(0, 120, 212);
-            if (item.Tool == EditTool.Ellipse || item.Tool == EditTool.Mosaic)
+            if (item.Tool == EditTool.Ellipse || item.Tool == EditTool.Mosaic || item.Tool == EditTool.Highlight)
             {
                 using (Pen boxPen = new Pen(blue, 1.2f))
                 {
@@ -2950,7 +3033,7 @@ namespace ArtimisSnap
             }
 
             Point[] nodes;
-            if (item.Tool == EditTool.Arrow)
+            if (item.Tool == EditTool.Arrow || item.Tool == EditTool.Line)
             {
                 nodes = new Point[] { item.Start, item.End };
             }
@@ -2983,7 +3066,8 @@ namespace ArtimisSnap
 
             if (selectedAnnotation.Tool == EditTool.Rect ||
                 selectedAnnotation.Tool == EditTool.Ellipse ||
-                selectedAnnotation.Tool == EditTool.Mosaic)
+                selectedAnnotation.Tool == EditTool.Mosaic ||
+                selectedAnnotation.Tool == EditTool.Highlight)
             {
                 int minDx = selectionRect.Left - annotationOrigRect.Left;
                 int maxDx = selectionRect.Right - annotationOrigRect.Right;
@@ -2999,7 +3083,7 @@ namespace ArtimisSnap
                     annotationOrigRect.Width,
                     annotationOrigRect.Height);
             }
-            else if (selectedAnnotation.Tool == EditTool.Arrow)
+            else if (selectedAnnotation.Tool == EditTool.Arrow || selectedAnnotation.Tool == EditTool.Line)
             {
                 int minX = Math.Min(annotationOrigStart.X, annotationOrigEnd.X);
                 int maxX = Math.Max(annotationOrigStart.X, annotationOrigEnd.X);
@@ -3065,10 +3149,20 @@ namespace ArtimisSnap
             if (selectedAnnotation == null) return;
             Point clamped = ClampPoint(cur, selectionRect);
 
-            if (selectedAnnotation.Tool == EditTool.Arrow)
+            if (selectedAnnotation.Tool == EditTool.Arrow || selectedAnnotation.Tool == EditTool.Line)
             {
-                if (annotationHandle == 0) selectedAnnotation.Start = clamped;
-                else if (annotationHandle == 1) selectedAnnotation.End = clamped;
+                if (annotationHandle == 0)
+                {
+                    if ((ModifierKeys & Keys.Shift) == Keys.Shift)
+                        clamped = ClampPoint(SnapLineEndpoint(selectedAnnotation.End, clamped), selectionRect);
+                    selectedAnnotation.Start = clamped;
+                }
+                else if (annotationHandle == 1)
+                {
+                    if ((ModifierKeys & Keys.Shift) == Keys.Shift)
+                        clamped = ClampPoint(SnapLineEndpoint(selectedAnnotation.Start, clamped), selectionRect);
+                    selectedAnnotation.End = clamped;
+                }
                 selectedAnnotation.Rect = NormalizeRect(selectedAnnotation.Start, selectedAnnotation.End);
                 return;
             }
@@ -3298,6 +3392,19 @@ namespace ArtimisSnap
                 g.DrawLine(borderPen, bx, by + previewSize, bx + boxW - 1, by + previewSize);
             }
             g.SmoothingMode = prevSmooth;
+        }
+
+        private static Point SnapLineEndpoint(Point anchor, Point target)
+        {
+            double dx = target.X - anchor.X;
+            double dy = target.Y - anchor.Y;
+            double len = Math.Sqrt(dx * dx + dy * dy);
+            if (len < 1.0) return target;
+            double angle = Math.Atan2(dy, dx);
+            double snapped = Math.Round(angle / (Math.PI / 4.0)) * (Math.PI / 4.0);
+            int nx = anchor.X + (int)Math.Round(Math.Cos(snapped) * len);
+            int ny = anchor.Y + (int)Math.Round(Math.Sin(snapped) * len);
+            return new Point(nx, ny);
         }
 
         private static Point ClampPoint(Point p, Rectangle bounds)

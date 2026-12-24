@@ -2,12 +2,19 @@
 # usage: powershell -ExecutionPolicy Bypass -File build.ps1
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-if (-not (Test-Path $vswhere)) { throw "Visual Studio not found (vswhere.exe missing)" }
-$csc = & $vswhere -latest -find 'MSBuild\**\Bin\Roslyn\csc.exe' | Select-Object -First 1
-if (-not $csc) { throw "csc.exe not found in Visual Studio" }
-
 $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+$csc = $null
+$isRoslyn = $false
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+if (Test-Path $vswhere) {
+    $csc = & $vswhere -latest -products * -find 'MSBuild\**\Bin\Roslyn\csc.exe' | Select-Object -First 1
+    if ($csc) { $isRoslyn = $true }
+}
+if (-not $csc) {
+    $csc = "$fw\csc.exe"
+    if (-not (Test-Path $csc)) { throw "csc.exe not found" }
+}
+
 $winmd = "$env:WINDIR\System32\WinMetadata"
 $refs = @(
     "$fw\System.dll", "$fw\System.Core.dll", "$fw\System.Drawing.dll", "$fw\System.Windows.Forms.dll",
@@ -27,8 +34,9 @@ $ico = Join-Path $out 'g6.ico'
 & (Join-Path $root 'make_icon.ps1') -Out $ico
 $avatar = Join-Path $root 'assets\gayray.jpg'
 
-$args = @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/langversion:latest', '/nostdlib-',
-          '/define:EMBEDDED_SNAP', '/codepage:65001', "/out:$exe", "/win32icon:$ico", "/resource:$ico,G6Tool.g6.ico", "/resource:$avatar,G6Tool.gayray.jpg") +
+$args = @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+')
+if ($isRoslyn) { $args += @('/langversion:latest', '/nostdlib-') }
+$args += @('/define:EMBEDDED_SNAP', '/codepage:65001', "/out:$exe", "/win32icon:$ico", "/resource:$ico,G6Tool.g6.ico", "/resource:$avatar,G6Tool.gayray.jpg") +
         ($refs | ForEach-Object { "/reference:$_" }) + $src
 & $csc @args
 if ($LASTEXITCODE -ne 0) { throw "compile failed ($LASTEXITCODE)" }

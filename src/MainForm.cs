@@ -29,7 +29,7 @@ namespace G6Tool
         readonly BatteryWatcher battery;
         readonly NotifyIcon tray;
         readonly Timer statusTimer = new Timer { Interval = 2000 };
-        bool exiting, trayTipShown;
+        bool exiting, trayTipShown, startHidden;
 
         readonly MouseView view = new MouseView();
         readonly List<RowItem> rows = new List<RowItem>();
@@ -100,8 +100,9 @@ namespace G6Tool
             return b.ToString();
         }
 
-        public MainForm(AppConfig cfg)
+        public MainForm(AppConfig cfg, bool startHidden = false)
         {
+            this.startHidden = startHidden;
             config = cfg;
             Text = L.AppTitle;
             Icon = AppIcon.Make();
@@ -617,11 +618,37 @@ namespace G6Tool
             Close();
         }
 
+        protected override void SetVisibleCore(bool value)
+        {
+            if (startHidden && value)
+            {
+                startHidden = false;
+                if (!IsHandleCreated) CreateHandle();
+                value = false;
+            }
+            base.SetVisibleCore(value);
+        }
+
         public void ShowWindow()
         {
-            Show();
-            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            startHidden = false;
+            if (!ShowInTaskbar) ShowInTaskbar = true;
+            if (!Visible) Show();
+            if (WindowState == FormWindowState.Minimized)
+            {
+                WindowState = FormWindowState.Normal;
+                Native.ShowWindow(Handle, Native.SW_RESTORE);
+            }
+            if (!Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(Bounds)))
+            {
+                var wa = Screen.FromPoint(Cursor.Position).WorkingArea;
+                Location = new Point(
+                    wa.Left + Math.Max(0, (wa.Width - Width) / 2),
+                    wa.Top + Math.Max(0, (wa.Height - Height) / 2));
+            }
+            BringToFront();
             Activate();
+            Native.SetForegroundWindow(Handle);
         }
 
         protected override void WndProc(ref Message m)

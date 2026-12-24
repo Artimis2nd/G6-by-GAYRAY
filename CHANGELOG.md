@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 — 2026-12-24
+
+- Upgraded built-in **Artimis-Snap** to **v1.6**:
+  - Added **Line** tool (`เส้นตรง`) — draws straight lines in the selected color/stroke width (hold `Shift` to snap to 0°/45°/90°)
+  - Added **Highlight** tool (`ไฮไลท์กรอบโปร่งแสง`) — draws a semi-transparent colored rectangle overlay to emphasize areas while keeping content underneath visible
+  - Remembers the last save folder across sessions and drives (`%LocalAppData%\Artimis-Snap\last_save_dir.txt`), and **Open Captures folder** in the tray menu opens that folder as well
+- Fixed bug where launching at Windows startup (`--tray`) could leave the main window off-screen when opened later (visible on the taskbar but not on the monitor)
+
 ## 1.1.0 — 2026-12-07
 
 - Built-in **Artimis-Snap v1.5** screenshot & annotation tool inside `G6Tool.exe` — assign **Screenshot (Artimis-Snap)** directly to any mouse button without a separate `.exe`

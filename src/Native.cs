@@ -133,5 +133,10 @@ namespace G6Tool
         public static extern bool GetProcessTimes(IntPtr process, out long creation, out long exit, out long kernel, out long user);
         [DllImport("user32.dll")]
         public static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")]
+        public static extern bool SetForegroundWindow(IntPtr hwnd);
+        [DllImport("user32.dll")]
+        public static extern bool ShowWindow(IntPtr hwnd, int nCmdShow);
+        public const int SW_RESTORE = 9;
     }
 }

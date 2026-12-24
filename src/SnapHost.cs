@@ -47,7 +47,7 @@ namespace G6Tool
         {
             try
             {
-                string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Captures");
+                string dir = SnapInfo.GetLastSaveDir();
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 Process.Start(new ProcessStartInfo("explorer.exe", dir) { UseShellExecute = true });
             }
