@@ -138,5 +138,9 @@ namespace G6Tool
         [DllImport("user32.dll")]
         public static extern bool ShowWindow(IntPtr hwnd, int nCmdShow);
         public const int SW_RESTORE = 9;
+        [DllImport("user32.dll")]
+        public static extern uint GetClipboardSequenceNumber();
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetKeyboardLayout(uint threadId);
     }
 }

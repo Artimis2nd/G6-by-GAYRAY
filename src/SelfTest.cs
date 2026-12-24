@@ -110,6 +110,7 @@ namespace G6Tool
             MacroTests();
             AppTests();
             LanguageTests();
+            LayoutFixerTests();
 
             Lines.Add(failed == 0 ? "ALL PASSED" : failed + " FAILED");
             File.WriteAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "G6Tool.selftest.txt"), Lines);
@@ -273,6 +274,30 @@ namespace G6Tool
             Check("import keeps own language", mine.ImportFrom(tmp) && mine.Language == null);
             File.Delete(tmp);
             Check("new config is Thai", new AppConfig().Language == null);
+        }
+
+        static void LayoutFixerTests()
+        {
+            var r1 = LayoutFixer.Fix("dkimf]v'mujme.shgik,uxyPsk.odkirb,rN'kogik0tcdhw-,yopy'w'");
+            Check("layout EN->TH long Thai", r1.Changed && r1.Mode == FixMode.EnToTh && r1.FixedText == "การทดลองที่ทำให้เรามีปัญหาในการพิมพ์งานเราจะแก้ไขมันยังไง");
+
+            var r2 = LayoutFixer.Fix("DKIMF]V'MUJME.SHGIK,UXYpSK.ODKIRB,Rn'KOGIK0TCDHW-,YOPY'W'");
+            Check("layout EN+Caps->TH long Thai", r2.Changed && r2.Mode == FixMode.EnCapsToTh && r2.FixedText == "การทดลองที่ทำให้เรามีปัญหาในการพิมพ์งานเราจะแก้ไขมันยังไง");
+
+            var r3 = LayoutFixer.Fix("้ำสสน ำอำพันืำ");
+            Check("layout TH->EN", r3.Changed && r3.Mode == FixMode.ThToEn && r3.FixedText == "hello everyone");
+
+            var r4 = LayoutFixer.Fix("ศซํศโ๊๕ณํฐ");
+            Check("layout TH+Caps->TH", r4.Changed && r4.Mode == FixMode.ThCapsToTh && r4.FixedText == "สวัสดีครับ");
+
+            var r5 = LayoutFixer.Fix("hELLO wORLD");
+            Check("layout EN+Caps->EN", r5.Changed && r5.Mode == FixMode.EnCapsFix && r5.FixedText == "Hello World");
+
+            var r6 = LayoutFixer.Fix("สวัสดีครับ ทดสอบการใช้งานปกติ");
+            Check("layout valid Thai unchanged", !r6.Changed);
+
+            var r7 = LayoutFixer.Fix("Hello world, this is a normal sentence.");
+            Check("layout valid English unchanged", !r7.Changed);
         }
 
         static bool Set(AppRule r, G6Button b, ActionKind k) { r.Set(b, new ButtonAction(k)); return true; }

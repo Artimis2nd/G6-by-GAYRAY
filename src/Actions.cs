@@ -18,9 +18,10 @@ namespace G6Tool
 
         public static bool IsHoldable(ActionKind k) { return Array.IndexOf(Holdable, k) >= 0; }
 
-        // raised on the UI thread when a button is set to "next profile" or "screenshot"
+        // raised on the UI thread when a button is set to "next profile", "screenshot", or "fix language"
         public static event Action NextProfileRequested;
         public static event Action ScreenshotRequested;
+        public static event Action FixLanguageRequested;
 
         // source button pressed
         public static void Down(ButtonAction a)
@@ -86,6 +87,10 @@ namespace G6Tool
                 case ActionKind.VolumeMute: KeyCombo.Tap(Keys.VolumeMute); break;
                 // Win+Space works whatever key the user set for switching layouts
                 case ActionKind.SwitchLanguage: KeyCombo.Tap(Keys.LWin, Keys.Space); break;
+                case ActionKind.FixLanguage:
+                    var fh = FixLanguageRequested;
+                    if (fh != null) fh();
+                    break;
                 case ActionKind.NextProfile:
                     var h = NextProfileRequested;
                     if (h != null) h();
@@ -151,6 +156,7 @@ namespace G6Tool
                 case ActionKind.VolumeDown: return L.T("ลดเสียง", "Volume down");
                 case ActionKind.VolumeMute: return L.T("ปิด/เปิดเสียง", "Mute/unmute");
                 case ActionKind.SwitchLanguage: return L.T("เปลี่ยนภาษาคีย์บอร์ด", "Switch keyboard language");
+                case ActionKind.FixLanguage: return L.T("แก้ข้อความพิมพ์ผิดภาษา / CapsLock", "Fix wrong layout / CapsLock");
                 case ActionKind.NextProfile: return L.T("สลับ profile ถัดไป", "Next profile");
                 case ActionKind.Screenshot: return L.T("แคปหน้าจอ (Artimis-Snap)", "Screenshot (Artimis-Snap)");
                 case ActionKind.Run: return L.T("เปิดโปรแกรม/ไฟล์/เว็บ…", "Open program/file/website…");

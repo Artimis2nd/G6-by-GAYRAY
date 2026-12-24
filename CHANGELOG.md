@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 — 2026-12-24
+
+- Added **Fix wrong layout / CapsLock** (`แก้ข้อความพิมพ์ผิดภาษา / CapsLock`) button action:
+  - Automatically detects and fixes Thai typed in English (`EN → ไทย`), Thai typed in English with CapsLock on (`EN+CapsLock → ไทย`), English typed in Thai (`ไทย → EN`), Thai typed with CapsLock on (`CapsLock → ไทย`), and inverted English CapsLock (`hELLO wORLD → Hello World`)
+  - Works on selected text, or selects the entire input field (`Ctrl+A`) automatically if nothing is highlighted
+  - Automatically turns off CapsLock if left on and switches the keyboard layout to match the fixed text, with a brief on-screen toast summary
+
 ## 1.2.0 — 2026-12-24
 
 - Upgraded built-in **Artimis-Snap** to **v1.6**:
